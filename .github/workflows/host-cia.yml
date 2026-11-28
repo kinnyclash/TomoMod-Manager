@@ -1,0 +1,22 @@
+name: Publish hosted CIA with QR
+on: [push, workflow_dispatch]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make QR code
+        run: |
+          python3 -m pip install --break-system-packages "qrcode[pil]" || (sudo apt-get update && sudo apt-get install -y python3-pip && python3 -m pip install --break-system-packages "qrcode[pil]")
+          python3 -c "import qrcode; url='https://github.com/${{ github.repository }}/releases/download/celeste-cia-${{ github.run_number }}/Celeste3DS.cia'; qrcode.make(url).save('Celeste3DS_qr.png'); print(url)"
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: celeste-cia-${{ github.run_number }}
+          name: Celeste Classic 3DS (ccleste) CIA build ${{ github.run_number }}
+          body: Free Celeste Classic port (ccleste) packaged as CIA. Original game by Maddy Thorson and Noel Berry.
+          files: |
+            hosted/Celeste3DS.cia
+            Celeste3DS_qr.png
