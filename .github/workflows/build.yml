@@ -4,10 +4,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Install packaging tools
+        run: |
+          dkp-pacman -Sy --noconfirm 3dstools
+          python3 -m pip install --break-system-packages pillow || apt-get update && apt-get install -y python3-pil
       - run: make
       - uses: actions/upload-artifact@v4
         with:
           name: TomoModManager
-          path: TomoModManager.3dsx
+          path: |
+            TomoModManager.3dsx
+            TomoModManager.cia
+      - name: Publish release
+        if: github.ref == 'refs/heads/cia-build' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apt-get update && apt-get install -y gh || true
+          gh release create "build-${GITHUB_RUN_NUMBER}" TomoModManager.cia TomoModManager.3dsx --title "Placeholder build ${GITHUB_RUN_NUMBER}" --notes "Automated placeholder CIA build" || true
