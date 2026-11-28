@@ -14,6 +14,6 @@ $(TARGET).3dsx: $(TARGET).elf
 	3dsxtool $< $@
 # Placeholder CIA. Title ID and product code live in cia/TomoModManager.rsf. Requires makerom on PATH.
 $(TARGET).cia: $(TARGET).elf cia/TomoModManager.rsf
-	makerom -f cia -o $@ -target t -elf $(TARGET).elf -rsf cia/TomoModManager.rsf
+	makerom -f cia -o $@ -target t -elf $(TARGET).elf -rsf cia/TomoModManager.rsf -desc app:4
 clean:
 	rm -f $(TARGET).elf $(TARGET).3dsx $(TARGET).cia
