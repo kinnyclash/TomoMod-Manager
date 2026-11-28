@@ -15,19 +15,3 @@ Option:
   MediaFootPadding        : false;
   EnableCrypt             : false;
   EnableCompress          : true;
-
-AccessControlInfo:
-  UseExtSaveData          : false;
-  SystemSaveDataId1       : 0x00000000;
-  SystemSaveDataId2       : 0x00000000;
-  OtherUserSaveDataId1    : 0x00000000;
-  OtherUserSaveDataId2    : 0x00000000;
-  OtherUserSaveDataId3    : 0x00000000;
-  UseExtendedSaveDataAccessControl: false;
-  ExtSaveDataId           : 0x00000000;
-  SaveDataSize            : 128KB;
-  ServiceAccessControl    : [ fs:USER ];
-  AccessibleSaveDataIds   : [ ];
-  FileSystemAccess        : [ ];
-  IdealProcessor          : 0;
-  Priority                : 16;
