@@ -1,7 +1,7 @@
 BasicInfo:
   Title                   : "TomoModManager";
   CompanyCode             : "00";
-  ProductCode             : "CTR-P-TMM";
+  ProductCode             : "CTR-P-TMMX";
   ContentType             : Application;
 
 TitleInfo:
