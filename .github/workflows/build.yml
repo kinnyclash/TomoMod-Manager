@@ -8,10 +8,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Install packaging tools
+      - name: Build makerom
         run: |
-          dkp-pacman -Sy --noconfirm 3dstools
-          python3 -m pip install --break-system-packages pillow || apt-get update && apt-get install -y python3-pil
+          apt-get update && apt-get install -y build-essential git
+          git clone --depth 1 https://github.com/3DSGuy/Project_CTR /tmp/Project_CTR
+          make -C /tmp/Project_CTR/makerom
+          install -m 755 /tmp/Project_CTR/makerom/bin/makerom /usr/local/bin/makerom || find /tmp/Project_CTR -name makerom -type f -exec install -m 755 {} /usr/local/bin/makerom \;
       - run: make
       - uses: actions/upload-artifact@v4
         with:
@@ -20,9 +22,11 @@ jobs:
             TomoModManager.3dsx
             TomoModManager.cia
       - name: Publish release
-        if: github.ref == 'refs/heads/cia-build' || github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          apt-get update && apt-get install -y gh || true
-          gh release create "build-${GITHUB_RUN_NUMBER}" TomoModManager.cia TomoModManager.3dsx --title "Placeholder build ${GITHUB_RUN_NUMBER}" --notes "Automated placeholder CIA build" || true
+        if: github.ref == 'refs/heads/cia-build'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Placeholder build ${{ github.run_number }}
+          files: |
+            TomoModManager.cia
+            TomoModManager.3dsx

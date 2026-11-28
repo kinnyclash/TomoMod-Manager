@@ -12,18 +12,8 @@ $(TARGET).elf: source/main.c
 	$(CC) $(CFLAGS) $< $(LDFLAGS) -lctru -lm -o $@
 $(TARGET).3dsx: $(TARGET).elf
 	3dsxtool $< $@
+# Placeholder CIA: requires makerom on PATH. Title ID and product code live in cia/TomoModManager.rsf.
+$(TARGET).cia: $(TARGET).elf cia/TomoModManager.rsf
+	makerom -f cia -o $@ -target t -elf $(TARGET).elf -rsf cia/TomoModManager.rsf
 clean:
-	rm -f $(TARGET).smdh $(TARGET).cia cia/icon_*.png
-	rm -f $(TARGET).elf $(TARGET).3dsx
-TITLE := TomoModManager
-DESC := Experimental mod manager (placeholder build)
-AUTHOR := TomoMod
-
-$(TARGET).smdh: cia/icon_large.png cia/icon_small.png
-	smdhtool --create "$(TITLE)" "$(DESC)" "$(AUTHOR)" cia/icon_large.png $@
-
-cia/icon_large.png cia/icon_small.png: cia/make_banner.py
-	python3 cia/make_banner.py cia
-
-$(TARGET).cia: $(TARGET).3dsx $(TARGET).smdh
-	makerom -f cia -o $@ -target t -elf $(TARGET).elf -icon $(TARGET).smdh -rsf cia/TomoModManager.rsf -DAPP_TITLE="$(TITLE)" -DAPP_PRODUCT_CODE=CTR-P-TMM -DAPP_UNIQUE_ID=0xF7A10 -DAPP_SYSTEM_MODE=64MB -DAPP_SYSTEM_MODE_EXT=Legacy
+	rm -f $(TARGET).elf $(TARGET).3dsx $(TARGET).cia
