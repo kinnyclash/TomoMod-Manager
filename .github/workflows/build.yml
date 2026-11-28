@@ -21,6 +21,11 @@ jobs:
           path: |
             TomoModManager.3dsx
             TomoModManager.cia
+      - name: Make QR code for install link
+        if: github.ref == 'refs/heads/cia-build'
+        run: |
+          python3 -m pip install --break-system-packages "qrcode[pil]" || (apt-get update && apt-get install -y python3-pip && python3 -m pip install --break-system-packages "qrcode[pil]")
+          python3 -c "import qrcode,os; url='https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/TomoModManager.cia'; qrcode.make(url).save('TomoModManager_qr.png'); print(url)"
       - name: Publish release
         if: github.ref == 'refs/heads/cia-build'
         uses: softprops/action-gh-release@v2
@@ -30,3 +35,4 @@ jobs:
           files: |
             TomoModManager.cia
             TomoModManager.3dsx
+            TomoModManager_qr.png
