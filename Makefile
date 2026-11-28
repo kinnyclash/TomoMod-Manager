@@ -12,8 +12,8 @@ $(TARGET).elf: source/main.c
 	$(CC) $(CFLAGS) $< $(LDFLAGS) -lctru -lm -o $@
 $(TARGET).3dsx: $(TARGET).elf
 	3dsxtool $< $@
-# Placeholder CIA: requires makerom on PATH. Title ID and product code live in cia/TomoModManager.rsf.
-$(TARGET).cia: $(TARGET).elf cia/TomoModManager.rsf
-	makerom -f cia -o $@ -target t -elf $(TARGET).elf -rsf cia/TomoModManager.rsf
+# Placeholder CIA with makerom default settings (no RSF). Requires makerom on PATH.
+$(TARGET).cia: $(TARGET).elf
+	makerom -f cia -o $@ -target t -elf $(TARGET).elf
 clean:
 	rm -f $(TARGET).elf $(TARGET).3dsx $(TARGET).cia
