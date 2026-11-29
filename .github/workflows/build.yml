@@ -1,13 +1,62 @@
-name: Build 3DS homebrew
-on: [push, workflow_dispatch]
+name: Build TomoMod Manager
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     container: devkitpro/devkitarm:latest
     steps:
       - uses: actions/checkout@v4
-      - run: make
+
+      - name: Install makerom + qrencode
+        run: |
+          apt-get update
+          apt-get install -y curl jq unzip qrencode
+          URL=$(curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases \
+            | jq -r '[.[].assets[] | select(.name|test("makerom";"i")) | select(.name|test("ubuntu|linux";"i")) | .browser_download_url][0]')
+          echo "makerom: $URL"
+          curl -sL "$URL" -o /tmp/makerom.pkg
+          mkdir -p /tmp/mr
+          (unzip -o /tmp/makerom.pkg -d /tmp/mr || tar -xf /tmp/makerom.pkg -C /tmp/mr)
+          find /tmp/mr -type f -name 'makerom*' ! -name '*.zip' -exec install -m755 {} /usr/local/bin/makerom \; -quit
+          makerom -h | head -n 3 || true
+
+      - name: Build .3dsx and .cia
+        run: |
+          make
+          make cia
+          ls -la *.3dsx *.cia
+
+      - name: Make install QR code
+        run: |
+          CIA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/TomoModManager.cia"
+          echo "$CIA_URL"
+          qrencode -s 10 -m 2 -o qr.png "$CIA_URL"
+
       - uses: actions/upload-artifact@v4
         with:
           name: TomoModManager
-          path: TomoModManager.3dsx
+          path: |
+            TomoModManager.cia
+            TomoModManager.3dsx
+            qr.png
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: TomoMod Manager build ${{ github.run_number }}
+          make_latest: true
+          body: |
+            Scan qr.png with FBI -> Remote Install -> Scan QR Code.
+          files: |
+            TomoModManager.cia
+            TomoModManager.3dsx
+            qr.png
