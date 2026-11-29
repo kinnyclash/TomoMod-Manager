@@ -15,3 +15,17 @@ Option:
   MediaFootPadding: false
   EnableCrypt: false
   EnableCompress: true
+
+AccessControlInfo:
+  FileSystemAccess:
+    - DirectSdmc
+  ServiceAccessControl:
+    - srv:
+    - apt:u
+    - fs:USER
+    - gsp::Gpu
+    - hid:USER
+    - ptm:u
+    - cfg:u
+    - dsp::DSP
+    - ndm:u
