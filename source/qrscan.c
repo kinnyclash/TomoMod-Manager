@@ -13,6 +13,8 @@ static int frameNo = 0;
 static int framesGot = 0;
 static char errBuf[96] = "";
 static char statusBuf[200] = "";
+static int lastNz = 0;
+int qr_nonzero(void) { return lastNz; }
 
 const char *qr_error(void) { return errBuf; }
 const char *qr_status(void) { return statusBuf; }
@@ -101,6 +103,10 @@ bool qr_frame(u16 **frame, char *result, int resLen) {
     if (R_SUCCEEDED(w)) framesGot++;
     else if (framesGot == 0) { snprintf(errBuf, sizeof(errBuf), "wait timed out (0x%08lX)", (unsigned long)w); }
     GSPGPU_InvalidateDataCache(camBuf, CAM_W * CAM_H * 2);
+    /* sample pixels: how many are non-black in the last frame */
+    int nz = 0;
+    for (int i = 0; i < CAM_W * CAM_H; i += 7) if (camBuf[i]) nz++;
+    lastNz = nz;
 
     /* Decoding is the slow part; do it every other frame. */
     if ((frameNo++ & 1) != 0) return false;

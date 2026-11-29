@@ -16,3 +16,5 @@ const char *qr_error(void);
 int qr_frames(void);
 /* Step-by-step camera status, e.g. "camInit:ok SetSize:ok ...". */
 const char *qr_status(void);
+/* Non-black pixels in the last frame (sampled 1 in 7). */
+int qr_nonzero(void);
