@@ -10,3 +10,7 @@ void qr_close(void);
 /* Grab one camera frame (RGB565, CAM_W x CAM_H). Returns true and fills
  * `result` when a QR code was decoded in this frame. */
 bool qr_frame(u16 **frame, char *result, int resLen);
+/* Text describing the last camera error (empty if none). */
+const char *qr_error(void);
+/* Number of camera frames received since qr_open(). */
+int qr_frames(void);

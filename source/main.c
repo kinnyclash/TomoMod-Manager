@@ -660,13 +660,17 @@ static void draw_corner(Canvas *c, int x, int y, int dx, int dy) {
 
 static void act_scan(void) {
     if (!qr_open()) {
+        char msg[200];
+        snprintf(msg, sizeof(msg), "The camera couldn't start.\n%s\n\nTry again, or restart the 3DS if it keeps happening.",
+                 qr_error()[0] ? qr_error() : "Unknown error");
         qr_close();
-        message("Camera error", "The camera couldn't be started. Close other apps and try again.");
+        message("Camera error", msg);
         return;
     }
     char result[1024];
     bool got = false, cancelPressed = false;
     touchPosition tp = {0, 0}, last = {0, 0};
+    u64 startedAt = osGetTime();
     while (aptMainLoop()) {
         hidScanInput();
         u32 down = hidKeysDown(), up = hidKeysUp(), held = hidKeysHeld();
@@ -690,6 +694,14 @@ static void act_scan(void) {
         draw_corner(&top, 90, 220, 1, -1);
         draw_corner(&top, 310, 220, -1, -1);
         draw_text_center(&top, &font_small, 200, 3, "Fit the QR code inside the frame", C_WHITE);
+        if (qr_frames() == 0 && osGetTime() - startedAt > 2000) {
+            /* camera is on but no pictures are arriving */
+            fill_rect_a(&top, 0, 0, 400, 240, C_BLACK, 200);
+            draw_text_center(&top, &font_bold, 200, 92, "No camera picture", C_WHITE);
+            draw_text_center(&top, &font_small, 200, 118,
+                             qr_error()[0] ? qr_error() : "The outer camera isn't sending frames.", C_WHITE);
+            draw_text_center(&top, &font_small, 200, 138, "Press B to go back and try again", C_WHITE);
+        }
 
         /* bottom: instructions */
         canvas_noclip(&bot);
