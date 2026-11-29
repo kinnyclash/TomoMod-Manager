@@ -860,7 +860,13 @@ int main(int argc, char **argv) {
 
     detect_regions();
     for (int r = 0; r < REGION_COUNT; r++) if (regionInstalled[r]) { regionIdx = r; break; }
-    load_mods();
+    load_mods();   /* may override regionIdx with the saved choice */
+    /* A saved region only counts if that game version is installed.
+     * Otherwise use the installed one (old saved names can point to the
+     * wrong title folder after the USA/JPN ID fix). */
+    if (!regionInstalled[regionIdx])
+        for (int r = 0; r < REGION_COUNT; r++) if (regionInstalled[r]) { regionIdx = r; break; }
+    save_config();
 
     bool touching = false, dragging = false;
     int touchStartY = 0, touchStartScroll = 0, pressedBtn = -1;
