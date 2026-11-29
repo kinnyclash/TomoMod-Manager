@@ -17,7 +17,7 @@ A 3DS homebrew app to turn Tomodachi Life mods on and off, and set their order. 
 2. Point the camera at `qr.png` (open it on your phone or PC screen) and confirm.
 3. TomoMod Manager appears on the HOME Menu.
 
-The QR code always points to the *latest* release, so you can reuse it to update.
+Each build gets its own release and QR code. To update, scan the QR from the newest release.
 (If the repo is private, FBI can't download from it. Make the repo public, or copy the .cia to your SD card and install it with FBI.)
 
 ## One-time setup

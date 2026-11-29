@@ -15,18 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install makerom + qrencode
+      - name: Build makerom from source
         run: |
           apt-get update
-          apt-get install -y curl jq unzip qrencode
-          URL=$(curl -sL https://api.github.com/repos/3DSGuy/Project_CTR/releases \
-            | jq -r '[.[].assets[] | select(.name|test("makerom";"i")) | select(.name|test("ubuntu|linux";"i")) | .browser_download_url][0]')
-          echo "makerom: $URL"
-          curl -sL "$URL" -o /tmp/makerom.pkg
-          mkdir -p /tmp/mr
-          (unzip -o /tmp/makerom.pkg -d /tmp/mr || tar -xf /tmp/makerom.pkg -C /tmp/mr)
-          find /tmp/mr -type f -name 'makerom*' ! -name '*.zip' -exec install -m755 {} /usr/local/bin/makerom \; -quit
-          makerom -h | head -n 3 || true
+          apt-get install -y build-essential git qrencode
+          git clone --depth 1 https://github.com/3DSGuy/Project_CTR /tmp/Project_CTR
+          make -C /tmp/Project_CTR/makerom deps || true
+          make -C /tmp/Project_CTR/makerom
+          find /tmp/Project_CTR/makerom -type f -name makerom -perm -u+x -exec install -m755 {} /usr/local/bin/makerom \; -quit
+          which makerom
 
       - name: Build .3dsx and .cia
         run: |
@@ -36,7 +33,7 @@ jobs:
 
       - name: Make install QR code
         run: |
-          CIA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/TomoModManager.cia"
+          CIA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/build-${GITHUB_RUN_NUMBER}/TomoModManager.cia"
           echo "$CIA_URL"
           qrencode -s 10 -m 2 -o qr.png "$CIA_URL"
 
@@ -53,7 +50,6 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: TomoMod Manager build ${{ github.run_number }}
-          make_latest: true
           body: |
             Scan qr.png with FBI -> Remote Install -> Scan QR Code.
           files: |
