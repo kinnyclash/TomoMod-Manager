@@ -7,16 +7,29 @@ on:
         description: "Direct download link to the mod .zip"
         required: true
         type: string
+      name:
+        description: "File name for the QR image (no extension)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   qr:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Install qrencode
         run: sudo apt-get update && sudo apt-get install -y qrencode
-      - name: Generate QR code
-        run: qrencode -s 10 -m 2 -o qr.png "${{ inputs.url }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mod-qr
-          path: qr.png
+      - name: Generate QR code and commit it
+        env:
+          MOD_URL: ${{ inputs.url }}
+          QR_NAME: ${{ inputs.name }}
+        run: |
+          qrencode -s 10 -m 2 -o "test-mods/${QR_NAME}_qr.png" "$MOD_URL"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add test-mods
+          git commit -m "Add QR code for ${QR_NAME}"
+          git push
