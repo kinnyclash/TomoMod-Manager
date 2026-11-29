@@ -1,4 +1,7 @@
-/* Outer-camera capture + QR decoding with quirc (same approach as FBI). */
+/* Outer-camera capture + QR decoding with quirc.
+ * Camera sequence follows FBI's capturecam.c (known to work on these
+ * consoles): arm CAMU_SetReceiving BEFORE CAMU_StartCapture, keep one
+ * receive armed at all times, and restart on buffer-error events. */
 #include "qrscan.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,18 +12,18 @@ static u16 *camBuf = NULL;
 static struct quirc *qr = NULL;
 static u32 transferUnit = 0;
 static bool camOn = false;
-static int frameNo = 0;
 static int framesGot = 0;
+static int lastNz = 0;
+static Handle recvEv = 0;       /* armed receive; signals when a frame is in camBuf */
+static Handle bufErrEv = 0;     /* camera buffer-error interrupt */
 static char errBuf[96] = "";
 static char statusBuf[200] = "";
-static int lastNz = 0;
-int qr_nonzero(void) { return lastNz; }
 
 const char *qr_error(void) { return errBuf; }
 const char *qr_status(void) { return statusBuf; }
 int qr_frames(void) { return framesGot; }
+int qr_nonzero(void) { return lastNz; }
 
-/* Append one step's result to the on-screen status line. */
 static void note(const char *step, Result r) {
     char piece[48];
     snprintf(piece, sizeof(piece), "%s:%s ", step, R_FAILED(r) ? "FAIL" : "ok");
@@ -36,10 +39,22 @@ static bool check(Result r, const char *step) {
     return true;
 }
 
+/* Arm a receive into camBuf. */
+static bool arm_receive(void) {
+    if (recvEv) { svcCloseHandle(recvEv); recvEv = 0; }
+    Result r = CAMU_SetReceiving(&recvEv, camBuf, PORT_CAM1, CAM_W * CAM_H * 2, (s16)transferUnit);
+    if (R_FAILED(r)) {
+        snprintf(errBuf, sizeof(errBuf), "SetReceiving failed (0x%08lX)", (unsigned long)r);
+        return false;
+    }
+    return true;
+}
+
 bool qr_open(void) {
     errBuf[0] = '\0';
     statusBuf[0] = '\0';
     framesGot = 0;
+    lastNz = 0;
     camBuf = (u16 *)linearAlloc(CAM_W * CAM_H * 2);
     if (!camBuf) { snprintf(errBuf, sizeof(errBuf), "Out of memory"); return false; }
     memset(camBuf, 0, CAM_W * CAM_H * 2);
@@ -60,16 +75,20 @@ bool qr_open(void) {
         !check(CAMU_SetNoiseFilter(SELECT_OUT1, true), "SetNoiseFilter") ||
         !check(CAMU_SetAutoExposure(SELECT_OUT1, true), "SetAutoExposure") ||
         !check(CAMU_SetAutoWhiteBalance(SELECT_OUT1, true), "SetWhiteBalance") ||
-        !check(CAMU_SetTrimming(PORT_CAM1, false), "SetTrimming") ||
+        !check(CAMU_Activate(SELECT_OUT1), "Activate") ||
+        !check(CAMU_GetBufferErrorInterruptEvent(&bufErrEv, PORT_CAM1), "BufErrEvent") ||
+        !check(CAMU_SetTrimming(PORT_CAM1, true), "Trimming") ||
+        !check(CAMU_SetTrimmingParamsCenter(PORT_CAM1, CAM_W, CAM_H, CAM_W, CAM_H), "TrimParams") ||
         !check(CAMU_GetMaxBytes(&transferUnit, CAM_W, CAM_H), "GetMaxBytes") ||
         !check(CAMU_SetTransferBytes(PORT_CAM1, transferUnit, CAM_W, CAM_H), "SetTransferBytes") ||
-        !check(CAMU_Activate(SELECT_OUT1), "Activate") ||
-        !check(CAMU_ClearBuffer(PORT_CAM1), "ClearBuffer") ||
-        !check(CAMU_StartCapture(PORT_CAM1), "StartCapture")) {
+        !check(CAMU_ClearBuffer(PORT_CAM1), "ClearBuffer")) {
         qr_close();
         return false;
     }
-    frameNo = 0;
+    /* FBI order: receive must be armed before capture starts. */
+    if (!arm_receive()) { note("arm", -1); qr_close(); return false; }
+    note("arm", 0);
+    if (!check(CAMU_StartCapture(PORT_CAM1), "StartCapture")) { qr_close(); return false; }
     strcat(statusBuf, "capturing");
     return true;
 }
@@ -77,33 +96,46 @@ bool qr_open(void) {
 void qr_close(void) {
     if (camOn) {
         CAMU_StopCapture(PORT_CAM1);
+        CAMU_ClearBuffer(PORT_CAM1);
         CAMU_Activate(SELECT_NONE);
         camExit();
         camOn = false;
     }
+    if (recvEv) { svcCloseHandle(recvEv); recvEv = 0; }
+    if (bufErrEv) { svcCloseHandle(bufErrEv); bufErrEv = 0; }
     if (qr) { quirc_destroy(qr); qr = NULL; }
     if (camBuf) { linearFree(camBuf); camBuf = NULL; }
 }
 
 bool qr_frame(u16 **frame, char *result, int resLen) {
+    static int frameNo = 0;
     *frame = camBuf;
     if (!camOn) return false;
 
-    Handle ev = 0;
-    Result r = CAMU_SetReceiving(&ev, camBuf, PORT_CAM1, CAM_W * CAM_H * 2, (s16)transferUnit);
-    if (framesGot == 0 && R_FAILED(r))
-        note("recv", r);
-    if (R_FAILED(r)) {
-        snprintf(errBuf, sizeof(errBuf), "SetReceiving failed (0x%08lX)", (unsigned long)r);
+    /* Wait up to 1 s for a finished frame or a buffer error. */
+    Handle events[2] = { recvEv, bufErrEv };
+    s32 index = -1;
+    Result w = svcWaitSynchronizationN(&index, events, 2, false, 1000000000ULL);
+    if (R_FAILED(w)) {
+        snprintf(errBuf, sizeof(errBuf), "no frame (0x%08lX)", (unsigned long)w);
         return false;
     }
-    /* Wait up to 1 s for a frame; a missed frame just shows the last one. */
-    Result w = svcWaitSynchronization(ev, 1000000000ULL);
-    svcCloseHandle(ev);
-    if (R_SUCCEEDED(w)) framesGot++;
-    else if (framesGot == 0) { snprintf(errBuf, sizeof(errBuf), "wait timed out (0x%08lX)", (unsigned long)w); }
+
+    if (index == 1) {
+        /* buffer error: restart capture the way FBI does */
+        snprintf(errBuf, sizeof(errBuf), "camera buffer error, restarting");
+        CAMU_ClearBuffer(PORT_CAM1);
+        if (!arm_receive()) return false;
+        CAMU_StartCapture(PORT_CAM1);
+        return false;
+    }
+
+    /* index == 0: a frame is in camBuf. Re-arm right away so the next one
+     * is captured, then read this one. */
     GSPGPU_InvalidateDataCache(camBuf, CAM_W * CAM_H * 2);
-    /* sample pixels: how many are non-black in the last frame */
+    if (!arm_receive()) return false;
+    framesGot++;
+    errBuf[0] = '\0';
     int nz = 0;
     for (int i = 0; i < CAM_W * CAM_H; i += 7) if (camBuf[i]) nz++;
     lastNz = nz;
