@@ -1,0 +1,22 @@
+name: Make QR for a mod link
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Direct download link to the mod .zip"
+        required: true
+        type: string
+
+jobs:
+  qr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install qrencode
+        run: sudo apt-get update && sudo apt-get install -y qrencode
+      - name: Generate QR code
+        run: qrencode -s 10 -m 2 -o qr.png "${{ inputs.url }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-qr
+          path: qr.png
