@@ -2,7 +2,12 @@
 
 A 3DS homebrew app to turn Tomodachi Life mods on and off, and set their order. It works through Luma3DS game patching (LayeredFS).
 
-## Building the .cia (no PC needed)
+## Building
+
+GitHub Actions builds everything on each push to `main` (devkitARM, libcurl, mbedtls, zlib, quirc, makerom).
+To regenerate the baked fonts: `python3 tools/gen_fonts.py`.
+
+### Building the .cia (no PC needed)
 
 1. Create a new GitHub repository (it can be private).
 2. Upload **everything** in this folder, including the hidden `.github/workflows/build.yml` file.
@@ -26,36 +31,40 @@ Each build gets its own release and QR code. To update, scan the QR from the new
 
 ## Adding mods
 
-Put each mod in its own folder on the SD card:
+**Scan a QR code (easiest):** tap **Scan QR** (or press R) and point the outer camera at a
+QR code that links to a mod's `.zip`. TomoMod downloads it, asks you to name it, and installs it.
+Dropbox, Google Drive and GitHub share links are converted to direct downloads automatically.
+To make a QR for any mod, paste its direct .zip link into any QR code generator.
+
+**From the SD card:** copy `.zip` files to `sdmc:/tomomod/zips/`, then tap **Add zip** (or press L).
+
+**By hand:** put each mod in its own folder:
 
 ```
 sdmc:/tomomod/mods/
     Cool Hair Pack/
-        info.txt          <- optional, first line shown as description
-        romfs/            <- the mod's romfs files, laid out like the game
-    Custom Music/
-        romfs/
-        code.ips          <- optional code patch, supported too
+        info.txt          <- optional description shown in the app
+        romfs/            <- the mod's romfs files
+        code.ips          <- optional code patch
 ```
 
-Most Tomodachi Life mods ship as a `romfs` folder (sometimes inside a
-`luma/titles/<TitleID>/` path). Just copy the folder that **contains** `romfs`
-into its own mod folder.
+Zips can be laid out any way: `romfs/` at the top, nested inside folders, or inside
+`luma/titles/<TitleID>/`. TomoMod finds it. Zips with no `romfs` folder are treated as romfs contents.
 
 ## Controls
+
+Touch screen: tap a switch to turn a mod on or off, tap a row to select it, drag to scroll.
 
 | Button | Action |
 |---|---|
 | Up/Down | Select mod (Left/Right = page) |
-| A | Toggle mod ON/OFF |
-| X / Y | Move mod up / down. Mods lower in the list win when two change the same file |
-| R | Turn all mods off |
-| L | Rescan the mods folder |
-| SELECT | Switch game region (USA / EUR / JPN) |
-| START | **Apply** (writes files to `/luma/titles/<TitleID>/`) |
+| A | Toggle selected mod |
+| X / Y | Move mod up / down (lower in list wins file conflicts) |
+| R | Scan QR code |
+| L | Install a zip from SD |
+| SELECT | More options (delete, region, rescan, help) |
+| START | **Apply** changes |
 | B | Exit |
-
-Turning all mods off and pressing START restores the unmodded game.
 
 ## Safety
 
