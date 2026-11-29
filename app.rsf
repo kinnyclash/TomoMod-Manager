@@ -44,6 +44,11 @@ AccessControlInfo:
   EnableL2Cache                 : false
   CanAccessCore2                : false
 
+  # VRAM must be readable: libctru reads the screen from VRAM when it
+  # opens the software keyboard (and other applets).
+  MemoryMapping:
+   - 1f000000-1f5fffff:r
+
   SystemCallAccess:
     ControlMemory: 1
     QueryMemory: 2

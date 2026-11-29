@@ -76,9 +76,9 @@ Touch screen: tap a switch to turn a mod on or off, tap a row to select it, drag
 
 | Region | Title ID |
 |---|---|
-| USA | 000400000008C500 |
+| USA | 000400000008C300 |
 | EUR | 000400000008C400 |
-| JPN | 000400000008C300 |
+| JPN | 000400000008C500 |
 
 The app checks which version is installed (on the SD card or the game card). If none is found, a `?` shows next to the region.
 Check your copy's ID in FBI (Titles → Tomodachi Life). If it's different, edit the `regions[]` table in `source/main.c`.

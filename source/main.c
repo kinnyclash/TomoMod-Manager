@@ -44,9 +44,9 @@
 
 typedef struct { const char *name; u64 tid; const char *tidStr; } Region;
 static const Region regions[] = {
-    { "USA", 0x000400000008C500ULL, "000400000008C500" },
+    { "USA", 0x000400000008C300ULL, "000400000008C300" },
     { "EUR", 0x000400000008C400ULL, "000400000008C400" },
-    { "JPN", 0x000400000008C300ULL, "000400000008C300" },
+    { "JPN", 0x000400000008C500ULL, "000400000008C500" },
 };
 #define REGION_COUNT 3
 
