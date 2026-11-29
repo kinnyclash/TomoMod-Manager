@@ -20,7 +20,7 @@ AccessControlInfo:
   FileSystemAccess:
     - DirectSdmc
   ServiceAccessControl:
-    - srv:
+    - "srv:"
     - apt:u
     - fs:USER
     - gsp::Gpu
