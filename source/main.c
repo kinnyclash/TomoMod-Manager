@@ -694,9 +694,14 @@ static void act_scan(void) {
         draw_corner(&top, 90, 220, 1, -1);
         draw_corner(&top, 310, 220, -1, -1);
         draw_text_center(&top, &font_small, 200, 3, "Fit the QR code inside the frame", C_WHITE);
+        /* always-visible status strip: camera steps and frame count */
+        fill_rect_a(&top, 0, 214, 400, 26, C_BLACK, 190);
+        char st[240];
+        snprintf(st, sizeof(st), "frames:%d  %s", qr_frames(), qr_status());
+        draw_text_fit(&top, &font_small, 6, 220, 388, st, C_WHITE);
         if (qr_frames() == 0 && osGetTime() - startedAt > 2000) {
             /* camera is on but no pictures are arriving */
-            fill_rect_a(&top, 0, 0, 400, 240, C_BLACK, 200);
+            fill_rect_a(&top, 0, 0, 400, 210, C_BLACK, 200);
             draw_text_center(&top, &font_bold, 200, 92, "No camera picture", C_WHITE);
             draw_text_center(&top, &font_small, 200, 118,
                              qr_error()[0] ? qr_error() : "The outer camera isn't sending frames.", C_WHITE);

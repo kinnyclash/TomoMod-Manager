@@ -12,11 +12,21 @@ static bool camOn = false;
 static int frameNo = 0;
 static int framesGot = 0;
 static char errBuf[96] = "";
+static char statusBuf[200] = "";
 
 const char *qr_error(void) { return errBuf; }
+const char *qr_status(void) { return statusBuf; }
 int qr_frames(void) { return framesGot; }
 
+/* Append one step's result to the on-screen status line. */
+static void note(const char *step, Result r) {
+    char piece[48];
+    snprintf(piece, sizeof(piece), "%s:%s ", step, R_FAILED(r) ? "FAIL" : "ok");
+    if (strlen(statusBuf) + strlen(piece) < sizeof(statusBuf)) strcat(statusBuf, piece);
+}
+
 static bool check(Result r, const char *step) {
+    note(step, r);
     if (R_FAILED(r)) {
         snprintf(errBuf, sizeof(errBuf), "%s failed (0x%08lX)", step, (unsigned long)r);
         return false;
@@ -26,6 +36,7 @@ static bool check(Result r, const char *step) {
 
 bool qr_open(void) {
     errBuf[0] = '\0';
+    statusBuf[0] = '\0';
     framesGot = 0;
     camBuf = (u16 *)linearAlloc(CAM_W * CAM_H * 2);
     if (!camBuf) { snprintf(errBuf, sizeof(errBuf), "Out of memory"); return false; }
@@ -57,6 +68,7 @@ bool qr_open(void) {
         return false;
     }
     frameNo = 0;
+    strcat(statusBuf, "capturing");
     return true;
 }
 
@@ -77,6 +89,8 @@ bool qr_frame(u16 **frame, char *result, int resLen) {
 
     Handle ev = 0;
     Result r = CAMU_SetReceiving(&ev, camBuf, PORT_CAM1, CAM_W * CAM_H * 2, (s16)transferUnit);
+    if (framesGot == 0 && R_FAILED(r))
+        note("recv", r);
     if (R_FAILED(r)) {
         snprintf(errBuf, sizeof(errBuf), "SetReceiving failed (0x%08lX)", (unsigned long)r);
         return false;
@@ -85,6 +99,7 @@ bool qr_frame(u16 **frame, char *result, int resLen) {
     Result w = svcWaitSynchronization(ev, 1000000000ULL);
     svcCloseHandle(ev);
     if (R_SUCCEEDED(w)) framesGot++;
+    else if (framesGot == 0) { snprintf(errBuf, sizeof(errBuf), "wait timed out (0x%08lX)", (unsigned long)w); }
     GSPGPU_InvalidateDataCache(camBuf, CAM_W * CAM_H * 2);
 
     /* Decoding is the slow part; do it every other frame. */

@@ -14,3 +14,5 @@ bool qr_frame(u16 **frame, char *result, int resLen);
 const char *qr_error(void);
 /* Number of camera frames received since qr_open(). */
 int qr_frames(void);
+/* Step-by-step camera status, e.g. "camInit:ok SetSize:ok ...". */
+const char *qr_status(void);
